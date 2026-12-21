@@ -23,7 +23,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   deleteOrder,
   getPaymentProofSignedUrl,
@@ -107,11 +107,25 @@ export function OrdersTab({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
 
+  useEffect(() => {
+    if (!proofPreviewUrl) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setProofPreviewUrl(null);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [proofPreviewUrl]);
+
   const filteredOrders = useMemo(() => {
     const q = queryText.trim().toLowerCase();
     return orders.filter((order) => {
       if (statusFilter === 'verifikasi_bayar') {
-        if (order.status_bayar !== 'menunggu_verifikasi') return false;
+        if (
+          order.status_bayar !== 'menunggu_verifikasi' ||
+          order.status === 'dibatalkan'
+        ) {
+          return false;
+        }
       } else if (statusFilter !== 'semua' && order.status !== statusFilter) {
         return false;
       }
@@ -129,7 +143,7 @@ export function OrdersTab({
 
   const newOrdersCount = orders.filter((o) => o.status === 'baru').length;
   const pendingVerifyCount = orders.filter(
-    (o) => o.status_bayar === 'menunggu_verifikasi',
+    (o) => o.status_bayar === 'menunggu_verifikasi' && o.status !== 'dibatalkan',
   ).length;
 
   async function handleStatusChange(order: OrderRow, nextStatus: OrderStatus) {

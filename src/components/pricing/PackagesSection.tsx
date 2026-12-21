@@ -167,6 +167,10 @@ export function PackagesSection({
                 }
                 className="flex-1 rounded-xl border border-[#24301F]/15 bg-[#F6F1E6] px-2.5 py-1.5 text-xs"
               >
+                {it.product_id &&
+                !products.some((p) => p.id === it.product_id) ? (
+                  <option value={it.product_id}>(Produk sudah dihapus)</option>
+                ) : null}
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.nama}

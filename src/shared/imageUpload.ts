@@ -22,11 +22,17 @@ function canvasToBlob(
 /**
  * Mengompres gambar di browser agar ukurannya tidak melebihi batas target (~500 KB).
  */
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const BUCKET_MAX_BYTES = 600 * 1024;
+
 export async function compressImageToBlob(
   file: File,
   maxBytes = 500 * 1024,
 ): Promise<{ blob: Blob; dataUrl: string }> {
-  if (file.type && !file.type.startsWith('image/')) {
+  if (
+    file.type &&
+    (!file.type.startsWith('image/') || file.type === 'image/svg+xml')
+  ) {
     throw new Error('Berkas harus berupa gambar (JPG, PNG, atau WebP).');
   }
 
@@ -67,7 +73,16 @@ export async function compressImageToBlob(
     }
   }
 
-  return lastResult ?? { blob: file, dataUrl: rawDataUrl };
+  const result = lastResult ?? { blob: file, dataUrl: rawDataUrl };
+  if (result.blob.size > BUCKET_MAX_BYTES) {
+    throw new Error(
+      'Ukuran foto masih melebihi 600 KB setelah kompresi. Gunakan foto beresolusi lebih kecil.',
+    );
+  }
+  if (result.blob.type && !ALLOWED_IMAGE_MIMES.has(result.blob.type)) {
+    throw new Error('Format foto harus JPG, PNG, atau WebP.');
+  }
+  return result;
 }
 
 export async function uploadProductImageToSupabase(

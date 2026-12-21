@@ -8,7 +8,7 @@ import {
   type ProductRow,
 } from '../../shared';
 import { Plus, Trash2, X } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createManualAdminOrder } from '../../services/adminSupabase';
 
 interface ManualOrderLine {
@@ -62,6 +62,14 @@ export function ManualOrderModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !submitting) onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, submitting]);
+
   const productMap = useMemo(
     () => new Map(orderableProducts.map((p) => [p.id, p])),
     [orderableProducts],
@@ -102,6 +110,17 @@ export function ManualOrderModal({
     const validLines = lines.filter((l) => l.productId && l.jumlah > 0);
     if (validLines.length === 0) {
       setError('Pilih minimal 1 menu dengan jumlah >= 1.');
+      return;
+    }
+    if (validLines.length > 50) {
+      setError('Maksimal 50 baris item per pesanan.');
+      return;
+    }
+    const invalidQtyLine = validLines.find(
+      (l) => !Number.isFinite(l.jumlah) || Math.round(l.jumlah) < 1 || Math.round(l.jumlah) > 1000,
+    );
+    if (invalidQtyLine) {
+      setError('Jumlah tiap item harus antara 1 dan 1.000 gelas.');
       return;
     }
 
@@ -179,6 +198,7 @@ export function ManualOrderModal({
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   value={nama}
                   onChange={(e) => setNama(e.target.value)}
                   placeholder="Mis. Kak Budi"
@@ -192,6 +212,7 @@ export function ManualOrderModal({
                 </label>
                 <input
                   type="tel"
+                  maxLength={30}
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="08xxxxxxxxxx"
@@ -375,6 +396,7 @@ export function ManualOrderModal({
               </label>
               <input
                 type="text"
+                maxLength={500}
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
                 placeholder="Mis. Es sedikit, kurang manis"

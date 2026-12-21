@@ -4,6 +4,7 @@ import { normalizeAdmin, requireSupabase } from './adminClient';
 export async function verifyCurrentAdmin(userId: string): Promise<{
   admin: AdminRow | null;
   reason?: string;
+  transientError?: boolean;
 }> {
   const supabase = requireSupabase();
   const { data, error } = await supabase
@@ -16,6 +17,7 @@ export async function verifyCurrentAdmin(userId: string): Promise<{
     return {
       admin: null,
       reason: `Gagal memeriksa akses admin: ${error.message}`,
+      transientError: true,
     };
   }
   if (!data) {
@@ -51,7 +53,9 @@ export async function signInVerifiedAdmin(
 
   const check = await verifyCurrentAdmin(data.user.id);
   if (!check.admin) {
-    await supabase.auth.signOut();
+    if (!check.transientError) {
+      await supabase.auth.signOut();
+    }
     throw new Error(check.reason ?? 'Akses admin ditolak.');
   }
   return check.admin;
@@ -107,8 +111,10 @@ export function subscribeAdminSession(
     inFlightUserId = null;
 
     if (!check.admin) {
-      lastVerifiedUserId = null;
-      await supabase?.auth.signOut();
+      if (!check.transientError) {
+        lastVerifiedUserId = null;
+        await supabase?.auth.signOut();
+      }
       onChange({
         loading: false,
         admin: null,
@@ -129,7 +135,10 @@ export function subscribeAdminSession(
     data: { subscription },
   } = supabase.auth.onAuthStateChange((event, session) => {
     const force = event === 'SIGNED_IN' || event === 'USER_UPDATED';
-    void resolveSession(session?.user?.id, force);
+    const nextUserId = session?.user?.id;
+    window.setTimeout(() => {
+      void resolveSession(nextUserId, force);
+    }, 0);
   });
 
   return () => {

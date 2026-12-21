@@ -4,11 +4,18 @@ import { createClient } from '@supabase/supabase-js';
 type RequestWithBody = IncomingMessage & { body?: unknown };
 
 async function readJsonBody(req: RequestWithBody): Promise<Record<string, unknown>> {
-  if (req.body && typeof req.body === 'object') {
-    return req.body as Record<string, unknown>;
-  }
-  if (typeof req.body === 'string') {
-    return JSON.parse(req.body) as Record<string, unknown>;
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'object' && !Array.isArray(req.body)) {
+      return req.body as Record<string, unknown>;
+    }
+    if (typeof req.body === 'string') {
+      const parsed = JSON.parse(req.body) as unknown;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new SyntaxError('Body JSON harus berupa objek.');
+      }
+      return parsed as Record<string, unknown>;
+    }
+    throw new SyntaxError('Format body JSON tidak valid.');
   }
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
@@ -16,7 +23,11 @@ async function readJsonBody(req: RequestWithBody): Promise<Record<string, unknow
   }
   const raw = Buffer.concat(chunks).toString('utf8').trim();
   if (!raw) return {};
-  return JSON.parse(raw) as Record<string, unknown>;
+  const parsed = JSON.parse(raw) as unknown;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new SyntaxError('Body JSON harus berupa objek.');
+  }
+  return parsed as Record<string, unknown>;
 }
 
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
@@ -98,7 +109,11 @@ export default async function handler(
       const nama = String(body.nama || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
-      const peran = body.peran === 'owner' ? 'owner' : 'staff';
+      if (body.peran !== 'owner' && body.peran !== 'staff') {
+        sendJson(res, 400, { error: 'Peran admin harus "owner" atau "staff".' });
+        return;
+      }
+      const peran = body.peran;
 
       if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) {
         sendJson(res, 400, {
@@ -147,7 +162,11 @@ export default async function handler(
 
     if (action === 'toggle_active') {
       const targetUserId = String(body.targetUserId || '').trim();
-      const aktif = Boolean(body.aktif);
+      if (typeof body.aktif !== 'boolean') {
+        sendJson(res, 400, { error: 'Status aktif harus berupa boolean.' });
+        return;
+      }
+      const aktif = body.aktif;
 
       if (!targetUserId || targetUserId === user.id) {
         sendJson(res, 400, {
@@ -156,13 +175,19 @@ export default async function handler(
         return;
       }
 
-      const { error: updateErr } = await supabaseAdmin
+      const { data: updatedAdmin, error: updateErr } = await supabaseAdmin
         .from('admins')
         .update({ aktif })
-        .eq('user_id', targetUserId);
+        .eq('user_id', targetUserId)
+        .select('user_id')
+        .maybeSingle();
 
       if (updateErr) {
         sendJson(res, 400, { error: updateErr.message });
+        return;
+      }
+      if (!updatedAdmin) {
+        sendJson(res, 404, { error: 'Akun admin tidak ditemukan.' });
         return;
       }
 
@@ -188,7 +213,11 @@ export default async function handler(
 
     if (action === 'change_role') {
       const targetUserId = String(body.targetUserId || '').trim();
-      const peran = body.peran === 'owner' ? 'owner' : 'staff';
+      if (body.peran !== 'owner' && body.peran !== 'staff') {
+        sendJson(res, 400, { error: 'Peran admin harus "owner" atau "staff".' });
+        return;
+      }
+      const peran = body.peran;
 
       if (!targetUserId || targetUserId === user.id) {
         sendJson(res, 400, {
@@ -197,13 +226,19 @@ export default async function handler(
         return;
       }
 
-      const { error: roleErr } = await supabaseAdmin
+      const { data: updatedRoleAdmin, error: roleErr } = await supabaseAdmin
         .from('admins')
         .update({ peran })
-        .eq('user_id', targetUserId);
+        .eq('user_id', targetUserId)
+        .select('user_id')
+        .maybeSingle();
 
       if (roleErr) {
         sendJson(res, 400, { error: roleErr.message });
+        return;
+      }
+      if (!updatedRoleAdmin) {
+        sendJson(res, 404, { error: 'Akun admin tidak ditemukan.' });
         return;
       }
 
@@ -213,8 +248,21 @@ export default async function handler(
 
     if (action === 'reset_password') {
       const email = String(body.email || '').trim().toLowerCase();
-      if (!email) {
-        sendJson(res, 400, { error: 'Email wajib diisi.' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        sendJson(res, 400, { error: 'Format email tidak valid.' });
+        return;
+      }
+
+      const { data: targetAdmin } = await supabaseAdmin
+        .from('admins')
+        .select('user_id')
+        .eq('email', email)
+        .maybeSingle();
+
+      if (!targetAdmin) {
+        sendJson(res, 404, {
+          error: 'Email tersebut tidak terdaftar di tabel admins.',
+        });
         return;
       }
 
@@ -231,8 +279,14 @@ export default async function handler(
 
     sendJson(res, 400, { error: 'Aksi tidak dikenali.' });
   } catch (err) {
-    sendJson(res, 500, {
-      error: err instanceof Error ? err.message : 'Kesalahan server.',
+    const status = err instanceof SyntaxError ? 400 : 500;
+    sendJson(res, status, {
+      error:
+        err instanceof SyntaxError
+          ? 'Format permintaan JSON tidak valid.'
+          : err instanceof Error
+            ? err.message
+            : 'Kesalahan server.',
     });
   }
 }

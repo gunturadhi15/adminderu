@@ -1,4 +1,6 @@
 import {
+  ASSETS_PATHS,
+  sanitizeSafeUrl,
   uploadProductImageToSupabase,
   type AdminRole,
   type BannerRow,
@@ -78,6 +80,15 @@ export function BannersSubView({
       setMessage('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
       return;
     }
+    const rawLink = tautan.trim();
+    const safeLink = rawLink
+      ? sanitizeSafeUrl(rawLink, { allowRelative: true, autoHttps: true })
+      : '';
+    if (rawLink && !safeLink) {
+      setIsError(true);
+      setMessage('Tautan banner harus berupa URL http/https atau anchor (#menu).');
+      return;
+    }
     setBusy(true);
     setMessage('');
     setIsError(false);
@@ -86,7 +97,7 @@ export function BannersSubView({
         id: editingId,
         judul: judul.trim(),
         gambar_url: gambarUrl.trim(),
-        tautan: tautan.trim(),
+        tautan: safeLink,
         mulai: mulai || null,
         selesai: selesai || null,
         aktif,
@@ -281,8 +292,15 @@ export function BannersSubView({
             >
               <div className="flex min-w-0 items-center gap-3">
                 <img
-                  src={b.gambar_url}
+                  src={b.gambar_url || ASSETS_PATHS.menuPlaceholder}
                   alt={b.judul}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = 'true';
+                      img.src = ASSETS_PATHS.menuPlaceholder;
+                    }
+                  }}
                   className="h-14 w-24 shrink-0 rounded-xl object-cover"
                 />
                 <div className="min-w-0">

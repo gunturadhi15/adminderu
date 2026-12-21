@@ -41,6 +41,12 @@ export function EventTypesSection({
       setMessage('Nama jenis acara wajib diisi.');
       return;
     }
+    const parsedMinCup = Math.round(Number(evMinCup));
+    if (!Number.isFinite(parsedMinCup) || parsedMinCup < 1 || parsedMinCup > 100000) {
+      setIsError(true);
+      setMessage('Minimal cup harus antara 1 dan 100.000.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     setIsError(false);
@@ -48,7 +54,7 @@ export function EventTypesSection({
       await saveEventType({
         id: evId,
         nama: evName.trim(),
-        min_cup: Math.max(1, Math.round(Number(evMinCup) || 20)),
+        min_cup: parsedMinCup,
         catatan: evNote.trim(),
         aktif: evActive,
       });

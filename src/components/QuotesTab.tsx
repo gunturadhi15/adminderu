@@ -96,7 +96,8 @@ function QuoteCard({
 
   const parsedFinalPrice = useMemo(() => {
     const digits = hargaFinalText.replace(/[^0-9]/g, '');
-    return digits.length > 0 ? Number(digits) : null;
+    if (digits.length === 0) return null;
+    return Math.min(2_000_000_000, Number(digits));
   }, [hargaFinalText]);
 
   const hasCustomerWa = hasValidWhatsAppNumber(quote.whatsapp);
@@ -202,9 +203,10 @@ function QuoteCard({
           {role === 'owner' ? (
             <button
               type="button"
+              disabled={saving}
               onClick={handleDelete}
               aria-label={`Hapus penawaran ${quote.nama}`}
-              className="btn-press inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#7A4A2B]/25 text-[#7A4A2B] hover:bg-[#7A4A2B] hover:text-[#FFFDF7]"
+              className="btn-press inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#7A4A2B]/25 text-[#7A4A2B] hover:bg-[#7A4A2B] hover:text-[#FFFDF7] disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -286,12 +288,15 @@ function QuoteCard({
             type="text"
             inputMode="numeric"
             value={hargaFinalText}
-            onChange={(e) =>
+            onChange={(e) => {
+              const digits = e.target.value.replace(/[^0-9]/g, '');
               setDraft((prev) => ({
                 ...prev,
-                hargaFinalText: e.target.value.replace(/[^0-9]/g, ''),
-              }))
-            }
+                hargaFinalText: digits
+                  ? String(Math.min(2_000_000_000, Number(digits)))
+                  : '',
+              }));
+            }}
             placeholder="Contoh: 1750000"
             className="tabular-nums mt-1 w-full rounded-2xl border border-[#24301F]/15 bg-[#F6F1E6] px-3 py-2 text-xs font-semibold text-[#24301F] focus:border-[#4C6B32] focus:bg-[#FFFDF7] focus:outline-none"
           />

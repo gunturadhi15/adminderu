@@ -122,6 +122,21 @@ export function ProductFormCard({
       }))
       .filter((u) => u.label.length > 0);
 
+    const uniqueSizeLabels = new Set(
+      cleanSizes.map((u) => u.label.toLowerCase()),
+    );
+    if (uniqueSizeLabels.size !== cleanSizes.length) {
+      setError('Label ukuran produk tidak boleh duplikat.');
+      return;
+    }
+    const negativeSize = cleanSizes.find((u) => min + u.selisih_harga < 0);
+    if (negativeSize) {
+      setError(
+        `Harga akhir untuk ukuran "${negativeSize.label}" tidak boleh negatif.`,
+      );
+      return;
+    }
+
     setSaving(true);
     setError('');
     try {
@@ -306,6 +321,13 @@ export function ProductFormCard({
             <img
               src={form.foto_url || ASSETS_PATHS.menuPlaceholder}
               alt="Pratinjau foto"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = 'true';
+                  img.src = ASSETS_PATHS.menuPlaceholder;
+                }
+              }}
               className="h-14 w-14 rounded-2xl border border-[#24301F]/10 object-cover"
             />
             <label className="btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#24301F]/20 bg-[#F6F1E6] px-4 py-2 text-xs font-semibold text-[#24301F] hover:bg-[#F3E9D2]">

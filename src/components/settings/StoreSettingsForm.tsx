@@ -1,4 +1,8 @@
-import type { StoreSettingsRow } from '../../shared';
+import {
+  hasValidWhatsAppNumber,
+  sanitizeSafeUrl,
+  type StoreSettingsRow,
+} from '../../shared';
 import { Check, Store } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { saveStoreSettings } from '../../services/adminSupabase';
@@ -30,10 +34,42 @@ export function StoreSettingsForm({
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     if (!isOwner) return;
+    if (form.whatsapp.trim() && !hasValidWhatsAppNumber(form.whatsapp)) {
+      setError('Nomor WhatsApp usaha minimal 8 digit.');
+      return;
+    }
+
+    const urlChecks: { label: string; value: string }[] = [
+      { label: 'Google Maps', value: form.maps_url },
+      { label: 'GrabFood', value: form.grabfood_url },
+      { label: 'Instagram', value: form.sosmed.instagram ?? '' },
+      { label: 'TikTok', value: form.sosmed.tiktok ?? '' },
+    ];
+    for (const check of urlChecks) {
+      if (
+        check.value.trim() &&
+        !sanitizeSafeUrl(check.value, { autoHttps: true })
+      ) {
+        setError(`Tautan ${check.label} tidak valid (gunakan URL http/https).`);
+        return;
+      }
+    }
+
+    const normalizedForm: StoreSettingsRow = {
+      ...form,
+      maps_url: sanitizeSafeUrl(form.maps_url, { autoHttps: true }),
+      grabfood_url: sanitizeSafeUrl(form.grabfood_url, { autoHttps: true }),
+      sosmed: {
+        ...form.sosmed,
+        instagram: sanitizeSafeUrl(form.sosmed.instagram, { autoHttps: true }),
+        tiktok: sanitizeSafeUrl(form.sosmed.tiktok, { autoHttps: true }),
+      },
+    };
+
     setSaving(true);
     setError('');
     try {
-      await saveStoreSettings(form);
+      await saveStoreSettings(normalizedForm);
       await onRefresh();
       setDraft(null);
       setSaved(true);

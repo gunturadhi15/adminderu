@@ -50,7 +50,11 @@ export async function saveProductWithPricing(
     product_id: savedId,
     harga_dasar: Math.max(0, Math.round(hargaDasar)),
   });
-  if (priceErr) throw new Error(priceErr.message);
+  if (priceErr) {
+    throw new Error(
+      `Produk tersimpan, namun gagal menyimpan harga dasar internal (${priceErr.message}). Buka kembali produk dan simpan ulang.`,
+    );
+  }
 }
 
 /**

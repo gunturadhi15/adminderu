@@ -82,9 +82,19 @@ export function AdminUsersSection({
   }
 
   async function handleChangeRole(target: AdminRow, nextRole: AdminRole) {
-    if (target.user_id === currentAdmin.user_id) return;
+    if (target.user_id === currentAdmin.user_id || target.peran === nextRole) {
+      return;
+    }
+    if (
+      !window.confirm(
+        `Ubah peran "${target.nama}" dari ${target.peran} menjadi ${nextRole}?`,
+      )
+    ) {
+      return;
+    }
     setBusyUserId(target.user_id);
     setAdminError('');
+    setAdminMsg('');
     try {
       await callAdminUsersApi({
         action: 'change_role',
@@ -92,6 +102,7 @@ export function AdminUsersSection({
         peran: nextRole,
       });
       await onRefresh();
+      setAdminMsg(`Peran ${target.nama} berhasil diubah menjadi ${nextRole}.`);
     } catch (err) {
       setAdminError(
         err instanceof Error ? err.message : 'Gagal mengubah peran.',

@@ -155,8 +155,22 @@ export default function App() {
       },
     });
 
+    function handleVisibilityChange() {
+      if (document.visibilityState !== 'visible' || cancelled) return;
+      void Promise.all([fetchOrdersList(), fetchQuotesList()])
+        .then(([nextOrders, nextQuotes]) => {
+          if (cancelled) return;
+          setOrders(nextOrders);
+          setQuotes(nextQuotes);
+        })
+        .catch(() => undefined);
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       unsubscribeRealtime();
     };
   }, [adminUserId, applySnapshot]);

@@ -20,6 +20,7 @@ import {
   hasValidWhatsAppNumber,
   normalizeWhatsAppNumber,
   resolveOrderUnitPrice,
+  sanitizeSafeUrl,
 } from './index';
 import type { PricingRulesRow, ProductPricingRow, QuoteRow } from './types';
 
@@ -33,9 +34,18 @@ describe('Shared Supabase Schema, Kalkulator, Jam WITA, dan WhatsApp', () => {
 
   it('memformat Rupiah, rentang harga, dan nomor WhatsApp dengan benar', () => {
     expect(formatRupiah(18000)).toBe('Rp18.000');
+    expect(formatRupiah(Number.NaN)).toBe('Rp0');
     expect(formatPriceRange(16000, 16000)).toBe('Rp16.000');
     expect(formatPriceRange(16000, 20000)).toBe('Rp16.000 – Rp20.000');
     expect(normalizeWhatsAppNumber('0878-8463-2336')).toBe('6287884632336');
+    expect(sanitizeSafeUrl('javascript:alert(1)')).toBe('');
+    expect(sanitizeSafeUrl('data:text/html,hi')).toBe('');
+    expect(sanitizeSafeUrl('#paket-acara', { allowRelative: true })).toBe(
+      '#paket-acara',
+    );
+    expect(sanitizeSafeUrl('instagram.com/deru', { autoHttps: true })).toBe(
+      'https://instagram.com/deru',
+    );
   });
 
   it('membaca status buka/tutup WITA dan opsi tutup_sementara dari store_settings', () => {

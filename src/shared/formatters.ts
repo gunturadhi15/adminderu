@@ -1,9 +1,47 @@
 export const WITA_TIMEZONE = 'Asia/Makassar';
 
 export function formatRupiah(amount: number): string {
+  if (!Number.isFinite(amount)) return 'Rp0';
   const safe = Math.max(0, Math.round(amount));
   const grouped = safe.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `Rp${grouped}`;
+}
+
+/**
+ * Memastikan URL aman dipakai di atribut href (mencegah skema javascript:/data: dan menangani tautan relatif/tanpa https).
+ */
+export function sanitizeSafeUrl(
+  rawUrl: string | null | undefined,
+  options?: { allowRelative?: boolean; autoHttps?: boolean },
+): string {
+  const trimmed = (rawUrl ?? '').trim();
+  if (!trimmed) return '';
+
+  if (options?.allowRelative) {
+    if (trimmed.startsWith('#') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
+      return trimmed;
+    }
+  }
+
+  let candidate = trimmed;
+  if (
+    options?.autoHttps &&
+    !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate) &&
+    !candidate.startsWith('//') &&
+    /^[^\s/]+\.[^\s]+/.test(candidate)
+  ) {
+    candidate = `https://${candidate}`;
+  }
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch {
+    return '';
+  }
+  return '';
 }
 
 export function formatPriceRange(hargaMin: number, hargaMaks: number): string {
