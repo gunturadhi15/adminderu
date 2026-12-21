@@ -58,7 +58,7 @@ const PAYMENT_STATUSES: PaymentStatus[] = [
 ];
 
 const PAYMENT_LABELS: Record<PaymentStatus, string> = {
-  belum_bayar: 'Belum bayar',
+  belum_bayar: 'Pending (belum bayar)',
   menunggu_verifikasi: 'Menunggu verifikasi',
   lunas: 'Lunas',
 };
@@ -446,9 +446,19 @@ export function OrdersTab({
 
               {order.bukti_bayar_path ? (
                 order.bukti_bayar_path.startsWith('simulation://') ? (
-                  <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#7A4A2B]/25 bg-[#F3E9D2]/80 px-3 py-1 text-[11px] font-semibold text-[#7A4A2B]">
+                  <p
+                    className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                      order.status_bayar === 'lunas'
+                        ? 'border-[#4C6B32]/30 bg-[#4C6B32]/12 text-[#4C6B32]'
+                        : 'border-[#7A4A2B]/25 bg-[#F3E9D2]/80 text-[#7A4A2B]'
+                    }`}
+                  >
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Pembayaran simulasi (prototype) — siap konfirmasi</span>
+                    <span>
+                      {order.status_bayar === 'lunas'
+                        ? 'Pembayaran QR simulasi (prototype) — otomatis lunas'
+                        : 'Pembayaran simulasi (prototype) — siap konfirmasi'}
+                    </span>
                   </p>
                 ) : (
                   <div className="mt-2.5">
