@@ -17,13 +17,18 @@ export function LoginView({ externalError }: LoginViewProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const isProd = import.meta.env.PROD;
   const supabaseReady = isSupabaseConfigured();
   const displayError = error || externalError || '';
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!supabaseReady) {
-      setError('Konfigurasi Supabase belum diisi di file .env.');
+      setError(
+        isProd
+          ? 'Environment Variables Supabase belum diatur di Vercel. Tambahkan VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY lalu Redeploy.'
+          : 'Konfigurasi Supabase belum diisi di file .env.',
+      );
       return;
     }
     setSubmitting(true);
@@ -77,11 +82,26 @@ export function LoginView({ externalError }: LoginViewProps) {
                 aria-hidden="true"
               />
               <div>
-                <p className="font-bold">File .env Supabase belum dikonfigurasi</p>
+                <p className="font-bold">
+                  {isProd
+                    ? 'Environment Variables Supabase belum diatur di Vercel'
+                    : 'File .env Supabase belum dikonfigurasi'}
+                </p>
                 <p className="mt-0.5">
-                  Salin <code>.env.example</code> menjadi <code>.env</code> lalu
-                  isi <code>VITE_SUPABASE_URL</code> dan{' '}
-                  <code>VITE_SUPABASE_ANON_KEY</code>.
+                  {isProd ? (
+                    <>
+                      Tambahkan <code>VITE_SUPABASE_URL</code> dan{' '}
+                      <code>VITE_SUPABASE_ANON_KEY</code> di Vercel Project
+                      Settings → Environment Variables, lalu klik{' '}
+                      <strong>Redeploy</strong>.
+                    </>
+                  ) : (
+                    <>
+                      Salin <code>.env.example</code> menjadi <code>.env</code>{' '}
+                      lalu isi <code>VITE_SUPABASE_URL</code> dan{' '}
+                      <code>VITE_SUPABASE_ANON_KEY</code>.
+                    </>
+                  )}
                 </p>
               </div>
             </div>

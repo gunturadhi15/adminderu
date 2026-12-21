@@ -3,13 +3,13 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 
 function readEnv(viteValue: string | undefined, key: string): string {
-  if (typeof viteValue === 'string' && viteValue.length > 0) {
-    return viteValue;
+  if (typeof viteValue === 'string' && viteValue.trim().length > 0) {
+    return viteValue.trim();
   }
   const nodeEnv = (
     globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }
   )?.process?.env;
-  return nodeEnv?.[key] ?? '';
+  return (nodeEnv?.[key] ?? '').trim();
 }
 
 export function getSupabaseEnv(): { url: string; anonKey: string } {

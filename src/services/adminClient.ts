@@ -28,7 +28,11 @@ import {
 export function requireSupabase() {
   const client = getSupabaseClient();
   if (!client) {
-    throw new Error('Konfigurasi Supabase belum diisi di file .env.');
+    throw new Error(
+      import.meta.env.PROD
+        ? 'Environment Variables Supabase belum diatur di Vercel.'
+        : 'Konfigurasi Supabase belum diisi di file .env.',
+    );
   }
   return client;
 }
